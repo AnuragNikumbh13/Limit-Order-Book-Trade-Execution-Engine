@@ -19,7 +19,6 @@ public class JwtService {
     @Value("${jwt.expiration}")
     private long jwtExpiration;
 
-
     public String generateToken(String username) {
 
         return Jwts.builder()
@@ -34,30 +33,24 @@ public class JwtService {
                 .compact();
     }
 
-
     public String extractUsername(String token) {
 
         return extractAllClaims(token)
                 .getSubject();
     }
 
-
     public boolean isTokenValid(String token, String username) {
 
-        String extractedUsername = extractUsername(token);
+        Claims claims = extractAllClaims(token);
 
-        return extractedUsername.equals(username)
-                && !isTokenExpired(token);
+        String extractedUsername = claims.getSubject();
+        Date expiration = claims.getExpiration();
+
+        return username != null
+                && username.equals(extractedUsername)
+                && expiration != null
+                && expiration.after(new Date());
     }
-
-
-    private boolean isTokenExpired(String token) {
-
-        return extractAllClaims(token)
-                .getExpiration()
-                .before(new Date());
-    }
-
 
     private Claims extractAllClaims(String token) {
 
@@ -67,7 +60,6 @@ public class JwtService {
                 .parseSignedClaims(token)
                 .getPayload();
     }
-
 
     private SecretKey getSigningKey() {
 

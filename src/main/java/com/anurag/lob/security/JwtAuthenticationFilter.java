@@ -1,7 +1,9 @@
+
 package com.anurag.lob.security;
 
 import com.anurag.lob.entity.User;
 import com.anurag.lob.repository.UserRepository;
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -37,6 +39,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         String authHeader = request.getHeader("Authorization");
 
+        // No Bearer token: continue the filter chain.
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             filterChain.doFilter(request, response);
             return;
@@ -44,14 +47,29 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         String jwt = authHeader.substring(7);
 
-        String username = jwtService.extractUsername(jwt);
+        try {
 
-        User user = userRepository.findByUsername(username)
-                .orElse(null);
+            // Parse and validate the JWT.
+            String username = jwtService.extractUsername(jwt);
 
-        boolean isValid = jwtService.isTokenValid(jwt, username);
+            if (username == null || username.isBlank()) {
+                sendUnauthorizedResponse(
+                        response,
+                        "Invalid JWT token"
+                );
+                return;
+            }
 
-        if (user != null && isValid) {
+            User user = userRepository.findByUsername(username)
+                    .orElse(null);
+
+            if (user == null) {
+                sendUnauthorizedResponse(
+                        response,
+                        "Invalid JWT token"
+                );
+                return;
+            }
 
             UsernamePasswordAuthenticationToken authentication =
                     new UsernamePasswordAuthenticationToken(
@@ -62,8 +80,36 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
             SecurityContextHolder.getContext()
                     .setAuthentication(authentication);
+
+        } catch (JwtException | IllegalArgumentException exception) {
+
+            // Invalid, expired, malformed or incorrectly signed JWT.
+            SecurityContextHolder.clearContext();
+
+            sendUnauthorizedResponse(
+                    response,
+                    "Invalid or expired JWT token"
+            );
+
+            return;
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    private void sendUnauthorizedResponse(
+            HttpServletResponse response,
+            String message
+    ) throws IOException {
+
+        SecurityContextHolder.clearContext();
+
+        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+        response.setContentType("application/json");
+        response.setCharacterEncoding("UTF-8");
+
+        response.getWriter().write(
+                "{\"error\":\"" + message + "\"}"
+        );
     }
 }
