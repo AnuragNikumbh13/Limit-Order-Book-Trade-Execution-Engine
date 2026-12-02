@@ -3,6 +3,7 @@ package com.anurag.lob.service;
 
 import com.anurag.lob.entity.Order;
 import com.anurag.lob.entity.Trade;
+import com.anurag.lob.entity.User;
 import com.anurag.lob.enums.OrderStatus;
 import com.anurag.lob.enums.OrderType;
 import com.anurag.lob.repository.OrderRepository;
@@ -35,16 +36,19 @@ class OrderMatchingServiceTest {
     @InjectMocks
     private OrderMatchingService orderMatchingService;
 
-
-    // Helper method to create orders
+    // Helper method to create orders with an associated user
     private Order createOrder(
+            Long userId,
             OrderType type,
             String quantity,
             String price,
             OrderStatus status
     ) {
+        User user = new User();
+        user.setId(userId);
+
         return new Order(
-                null,
+                user,
                 "TCS",
                 type,
                 new BigDecimal(quantity),
@@ -54,18 +58,17 @@ class OrderMatchingServiceTest {
         );
     }
 
-
     // TEST 1: PARTIAL FILL
 
     @Test
     void shouldPartiallyFillIncomingBuyOrder() {
 
         Order incomingBuyOrder = createOrder(
-                OrderType.BUY, "5", "1500", OrderStatus.ORDER_PLACED
+                1L, OrderType.BUY, "5", "1500", OrderStatus.ORDER_PLACED
         );
 
         Order existingSellOrder = createOrder(
-                OrderType.SELL, "2", "1400", OrderStatus.OPEN
+                2L, OrderType.SELL, "2", "1400", OrderStatus.OPEN
         );
 
         when(orderRepository
@@ -109,18 +112,17 @@ class OrderMatchingServiceTest {
         assertSame(existingSellOrder, trade.getSellOrder());
     }
 
-
     // TEST 2: NO MATCH
 
     @Test
     void shouldKeepOrderOpenWhenNoMatchingOrderExists() {
 
         Order incomingBuyOrder = createOrder(
-                OrderType.BUY, "5", "1500", OrderStatus.ORDER_PLACED
+                1L, OrderType.BUY, "5", "1500", OrderStatus.ORDER_PLACED
         );
 
         Order existingSellOrder = createOrder(
-                OrderType.SELL, "3", "1600", OrderStatus.OPEN
+                2L, OrderType.SELL, "3", "1600", OrderStatus.OPEN
         );
 
         when(orderRepository
@@ -149,22 +151,21 @@ class OrderMatchingServiceTest {
         verify(tradeRepository, never()).save(any(Trade.class));
     }
 
-
     // TEST 3: PRICE-TIME PRIORITY
 
     @Test
     void shouldMatchEarlierRestingOrderFirstAtSamePrice() {
 
         Order incomingBuyOrder = createOrder(
-                OrderType.BUY, "5", "1500", OrderStatus.ORDER_PLACED
+                1L, OrderType.BUY, "5", "1500", OrderStatus.ORDER_PLACED
         );
 
         Order earlierSellOrder = createOrder(
-                OrderType.SELL, "2", "1400", OrderStatus.OPEN
+                2L, OrderType.SELL, "2", "1400", OrderStatus.OPEN
         );
 
         Order laterSellOrder = createOrder(
-                OrderType.SELL, "3", "1400", OrderStatus.OPEN
+                2L, OrderType.SELL, "3", "1400", OrderStatus.OPEN
         );
 
         // Repository returns orders in price-time priority order.
@@ -195,18 +196,17 @@ class OrderMatchingServiceTest {
         assertEquals(new BigDecimal("3"), trades.get(1).getQuantity());
     }
 
-
     // TEST 4: RESTING ORDER PRICE
 
     @Test
     void shouldExecuteTradeAtRestingOrderPrice() {
 
         Order incomingBuyOrder = createOrder(
-                OrderType.BUY, "5", "1500", OrderStatus.ORDER_PLACED
+                1L, OrderType.BUY, "5", "1500", OrderStatus.ORDER_PLACED
         );
 
         Order existingSellOrder = createOrder(
-                OrderType.SELL, "2", "1400", OrderStatus.OPEN
+                2L, OrderType.SELL, "2", "1400", OrderStatus.OPEN
         );
 
         when(orderRepository
@@ -230,26 +230,25 @@ class OrderMatchingServiceTest {
         );
     }
 
-
     // TEST 5: MULTI-ORDER SWEEP
 
     @Test
     void shouldMatchIncomingOrderAgainstMultipleRestingOrders() {
 
         Order incomingBuyOrder = createOrder(
-                OrderType.BUY, "7", "1500", OrderStatus.ORDER_PLACED
+                1L, OrderType.BUY, "7", "1500", OrderStatus.ORDER_PLACED
         );
 
         Order firstSellOrder = createOrder(
-                OrderType.SELL, "2", "1400", OrderStatus.OPEN
+                2L, OrderType.SELL, "2", "1400", OrderStatus.OPEN
         );
 
         Order secondSellOrder = createOrder(
-                OrderType.SELL, "3", "1450", OrderStatus.OPEN
+                2L, OrderType.SELL, "3", "1450", OrderStatus.OPEN
         );
 
         Order thirdSellOrder = createOrder(
-                OrderType.SELL, "4", "1500", OrderStatus.OPEN
+                2L, OrderType.SELL, "4", "1500", OrderStatus.OPEN
         );
 
         when(orderRepository
@@ -296,18 +295,17 @@ class OrderMatchingServiceTest {
         assertEquals(new BigDecimal("2"), trades.get(2).getQuantity());
     }
 
-
     // TEST 6: FULL FILL
 
     @Test
     void shouldFullyFillIncomingOrder() {
 
         Order incomingBuyOrder = createOrder(
-                OrderType.BUY, "5", "1500", OrderStatus.ORDER_PLACED
+                1L, OrderType.BUY, "5", "1500", OrderStatus.ORDER_PLACED
         );
 
         Order existingSellOrder = createOrder(
-                OrderType.SELL, "5", "1400", OrderStatus.OPEN
+                2L, OrderType.SELL, "5", "1400", OrderStatus.OPEN
         );
 
         when(orderRepository
@@ -336,6 +334,151 @@ class OrderMatchingServiceTest {
         assertEquals(
                 OrderStatus.FILLED,
                 existingSellOrder.getOrderStatus()
+        );
+
+        verify(tradeRepository, times(1)).save(any(Trade.class));
+    }
+
+    // TEST 7: PREVENT SELF-TRADE
+
+    @Test
+    void shouldPreventSelfTrade() {
+
+        Order incomingBuyOrder = createOrder(
+                1L, OrderType.BUY, "5", "1500", OrderStatus.ORDER_PLACED
+        );
+
+        Order existingSellOrder = createOrder(
+                1L, OrderType.SELL, "5", "1400", OrderStatus.OPEN
+        );
+
+        when(orderRepository
+                .findBySymbolAndOrderTypeAndOrderStatusInOrderByPriceAscCreatedAtAscIdAsc(
+                        eq("TCS"), eq(OrderType.SELL), anyList()
+                ))
+                .thenReturn(List.of(existingSellOrder));
+
+        orderMatchingService.matchOrder(incomingBuyOrder);
+
+        assertEquals(
+                new BigDecimal("5"),
+                incomingBuyOrder.getRemainingQuantity()
+        );
+
+        assertEquals(
+                OrderStatus.OPEN,
+                incomingBuyOrder.getOrderStatus()
+        );
+
+        assertEquals(
+                new BigDecimal("5"),
+                existingSellOrder.getRemainingQuantity()
+        );
+
+        assertEquals(
+                OrderStatus.OPEN,
+                existingSellOrder.getOrderStatus()
+        );
+
+        verify(tradeRepository, never()).save(any(Trade.class));
+    }
+
+    // TEST 8: SKIP OWN ORDER AND MATCH ANOTHER USER'S ORDER
+
+    @Test
+    void shouldSkipOwnOrderAndMatchAnotherUsersOrder() {
+
+        Order incomingBuyOrder = createOrder(
+                1L, OrderType.BUY, "5", "1500", OrderStatus.ORDER_PLACED
+        );
+
+        Order ownSellOrder = createOrder(
+                1L, OrderType.SELL, "2", "1400", OrderStatus.OPEN
+        );
+
+        Order anotherUsersSellOrder = createOrder(
+                2L, OrderType.SELL, "3", "1450", OrderStatus.OPEN
+        );
+
+        when(orderRepository
+                .findBySymbolAndOrderTypeAndOrderStatusInOrderByPriceAscCreatedAtAscIdAsc(
+                        eq("TCS"), eq(OrderType.SELL), anyList()
+                ))
+                .thenReturn(List.of(ownSellOrder, anotherUsersSellOrder));
+
+        orderMatchingService.matchOrder(incomingBuyOrder);
+
+        assertEquals(
+                new BigDecimal("2"),
+                incomingBuyOrder.getRemainingQuantity()
+        );
+
+        assertEquals(
+                OrderStatus.PARTIALLY_FILLED,
+                incomingBuyOrder.getOrderStatus()
+        );
+
+        assertEquals(
+                new BigDecimal("2"),
+                ownSellOrder.getRemainingQuantity()
+        );
+
+        assertEquals(
+                OrderStatus.OPEN,
+                ownSellOrder.getOrderStatus()
+        );
+
+        assertEquals(
+                BigDecimal.ZERO,
+                anotherUsersSellOrder.getRemainingQuantity()
+        );
+
+        assertEquals(
+                OrderStatus.FILLED,
+                anotherUsersSellOrder.getOrderStatus()
+        );
+
+        ArgumentCaptor<Trade> captor =
+                ArgumentCaptor.forClass(Trade.class);
+
+        verify(tradeRepository, times(1)).save(captor.capture());
+
+        Trade trade = captor.getValue();
+
+        assertSame(incomingBuyOrder, trade.getBuyOrder());
+        assertSame(anotherUsersSellOrder, trade.getSellOrder());
+        assertEquals(new BigDecimal("3"), trade.getQuantity());
+    }
+
+    // TEST 9: ALLOW TRADE BETWEEN DIFFERENT USERS
+
+    @Test
+    void shouldAllowTradeBetweenDifferentUsers() {
+
+        Order incomingBuyOrder = createOrder(
+                1L, OrderType.BUY, "5", "1500", OrderStatus.ORDER_PLACED
+        );
+
+        Order existingSellOrder = createOrder(
+                2L, OrderType.SELL, "5", "1400", OrderStatus.OPEN
+        );
+
+        when(orderRepository
+                .findBySymbolAndOrderTypeAndOrderStatusInOrderByPriceAscCreatedAtAscIdAsc(
+                        eq("TCS"), eq(OrderType.SELL), anyList()
+                ))
+                .thenReturn(List.of(existingSellOrder));
+
+        orderMatchingService.matchOrder(incomingBuyOrder);
+
+        assertEquals(
+                BigDecimal.ZERO,
+                incomingBuyOrder.getRemainingQuantity()
+        );
+
+        assertEquals(
+                OrderStatus.FILLED,
+                incomingBuyOrder.getOrderStatus()
         );
 
         verify(tradeRepository, times(1)).save(any(Trade.class));

@@ -70,6 +70,14 @@ public class    OrderMatchingService {
                 break;
             }
 
+            if (incomingOrder.getUser() != null
+                    && existingOrder.getUser() != null
+                    && incomingOrder.getUser().getId()
+                    .equals(existingOrder.getUser().getId())) {
+                continue;
+            }
+
+
             BigDecimal matchedQuantity = incomingOrder.getRemainingQuantity()
                     .compareTo(existingOrder.getRemainingQuantity()) <= 0
                     ? incomingOrder.getRemainingQuantity()

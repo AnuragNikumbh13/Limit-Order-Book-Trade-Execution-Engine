@@ -3,6 +3,7 @@ package com.anurag.lob.controller;
 import com.anurag.lob.dto.OrderRequestDTO;
 import com.anurag.lob.entity.Order;
 import com.anurag.lob.service.OrderService;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -18,7 +19,7 @@ public class OrderController {
 
     @PostMapping
     public void placeOrder(
-            @RequestBody OrderRequestDTO request
+          @Valid @RequestBody OrderRequestDTO request
     ) {
         orderService.placeOrder(request);
     }
