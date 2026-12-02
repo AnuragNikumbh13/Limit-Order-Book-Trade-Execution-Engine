@@ -22,6 +22,7 @@ It supports partial fills, multiple executions, order status tracking, trade rec
 | BCrypt | Password hashing |
 | PostgreSQL | Relational database |
 | Maven | Dependency management & build |
+| Springdoc OpenAPI / Swagger UI | Interactive API documentation |
 | Apache JMeter | Load testing |
 | Power BI | Analytics & visualization |
 | Postman | API testing |
@@ -82,7 +83,7 @@ Analytics Dashboard
 
 ### Dashboard
 
-![Power BI Dashboard](screenshots/power-bi-dashboard.png)
+![Power BI Dashboard](docs/screenshots/power-bi-dashboard.png)
 
 ---
 
@@ -245,6 +246,21 @@ Price    = 2500
 Quantity = 5
 ```
 
+### Self-Trade Prevention
+
+The matching engine prevents a user from trading against their own resting order.
+
+When an incoming order encounters an otherwise eligible resting order belonging to the same user:
+
+1. The matching engine skips that resting order.
+2. It continues evaluating other eligible opposite-side orders.
+3. Eligible orders belonging to other users can still be matched according to the matching priority rules.
+4. The skipped same-user order is not executed or modified by that match attempt.
+
+This implementation uses a **skip-and-continue policy**, rather than rejecting the incoming order or cancelling the resting order.
+
+The policy prevents self-trades while allowing the matching engine to continue processing other eligible orders.
+
 ---
 
 ## 🧩 Partial & Multiple Execution
@@ -287,9 +303,6 @@ Three separate Trade records are generated.
 Orders move through the following states:
 
 ```text
-ORDER_PLACED
-      |
-      v
     OPEN
       |
       +----------------------+
@@ -303,7 +316,6 @@ PARTIALLY_FILLED          FILLED
 
 | Status | Meaning |
 |--------|---------|
-| ORDER_PLACED | Order has been created |
 | OPEN | Order has remaining quantity and is available for matching |
 | PARTIALLY_FILLED | Part of the order has been executed |
 | FILLED | Entire order quantity has been executed |
@@ -449,7 +461,7 @@ To access protected APIs through Swagger UI:
 2. Log in using `POST /login`.
 3. Copy the JWT returned by the login API.
 4. Click the **Authorize** button in Swagger UI.
-5. Enter the JWT using the Bearer authentication scheme.
+5. Paste only the JWT token. Swagger adds the `Bearer` prefix automatically.
 6. Click **Authorize** and close the dialog.
 7. Execute protected APIs such as `POST /orders`, `GET /orders` and `GET /trades`.
 
@@ -538,6 +550,8 @@ The core entities are:
 +----------------+
 ```
 
+**Balance fields note:** The `availableBalance` and `blockedBalance` fields exist in the user schema, but balance reservation and enforcement are not implemented in Version 1. Order placement and trade execution do not currently enforce wallet balance checks.
+
 ### Transaction Management
 
 Order placement and matching are processed inside a database transaction.
@@ -580,6 +594,40 @@ This prevents partially persisted database state.
 ---
 
 ## 🧪 Testing & Performance
+
+### Automated Unit Testing
+
+The project uses **JUnit 5 and Mockito** to test service-layer business logic independently of external dependencies.
+
+Test classes are located under src/test/java/com/anurag/lob/
+
+Automated tests cover:
+
+- Exact and partial order execution
+- No-match scenarios
+- Price-Time Priority
+- Multiple-order execution
+- Trade execution at the resting order price
+- Self-trade prevention
+- Skipping own orders while matching eligible orders from other users
+- Order persistence and matching invocation
+- Spring application context loading
+
+Mockito is used to mock repository dependencies, isolate service-layer logic, and verify interactions such as order persistence and trade creation.
+
+**Run automated tests:**
+
+Windows:
+
+```bash
+mvnw.cmd test
+```
+
+Linux / macOS:
+
+```bash
+./mvnw test
+```
 
 ### Functional Testing
 
@@ -652,8 +700,6 @@ These results were observed in the local development environment.
 
 They represent an actual benchmark of the current synchronous implementation and are **not intended to represent production-scale high-frequency trading performance**.
 
----
-
 ## 📸 Screenshots
 
 The following screenshots demonstrate the API documentation, authentication, order execution and request validation workflows.
@@ -708,7 +754,7 @@ The following screenshots demonstrate the API documentation, authentication, ord
 
 ### Power BI Dashboard
 
-![Power BI Dashboard](screenshots/power-bi-dashboard.png)
+![Power BI Dashboard](docs/screenshots/power-bi-dashboard.png)
 
 ### Order Matching Result
 
@@ -728,7 +774,7 @@ Remaining         = 1
 Status            = PARTIALLY_FILLED
 ```
 
-![Order Matching Result](screenshots/order-matching-result.png)
+![Order Matching Result](docs/screenshots/order-matching-result.png)
 
 ### Trade History
 
@@ -741,7 +787,7 @@ Price     = 2500
 Quantity  = 5
 ```
 
-![Trade History](screenshots/trade-history.png)
+![Trade History](docs/screenshots/trade-history.png)
 
 ---
 
@@ -749,8 +795,6 @@ Quantity  = 5
 
 ```text
 Limit-Order-Book-Trade-Execution-Engine/
-│
-├── diagrams/
 │
 ├── docs/
 │   ├── screenshots/
@@ -761,7 +805,10 @@ Limit-Order-Book-Trade-Execution-Engine/
 │   │   ├── partial-fill.png
 │   │   ├── no-match.png
 │   │   ├── invalid-jwt.png
-│   │   └── validation-error.png
+│   │   ├── validation-error.png
+│   │   ├── power-bi-dashboard.png
+│   │   ├── order-matching-result.png
+│   │   └── trade-history.png
 │   │
 │   ├── 01_Project_Vision.md
 │   ├── 02_Business_Requirements.md
@@ -780,13 +827,6 @@ Limit-Order-Book-Trade-Execution-Engine/
 │
 ├── postman/
 │   └── Limit-Order-Book-Trade-Execution-Engine.postman_collection.json
-│
-├── screenshots/
-│   ├── power-bi-dashboard.png
-│   ├── order-matching-result.png
-│   └── trade-history.png
-│
-├── sql/
 │
 ├── src/
 │
@@ -854,7 +894,7 @@ http://localhost:8080/swagger-ui/index.html
 
 You can explore the API endpoints and test the application directly through Swagger UI.
 
-Use the JWT received from the login API to authorize protected endpoints.
+Use the JWT received from the login API to authorize protected endpoints. Paste only the token into the Swagger authorization dialog; Swagger automatically adds the `Bearer` prefix.
 
 ### Postman
 
