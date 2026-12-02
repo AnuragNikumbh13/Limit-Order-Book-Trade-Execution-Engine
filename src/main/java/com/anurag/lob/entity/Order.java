@@ -123,7 +123,7 @@ public class Order {
     public String toString() {
         return "Order{" +
                 "id=" + id +
-                ", user=" + user +
+                ", userId=" + (user != null ? user.getId() : null) +
                 ", symbol='" + symbol + '\'' +
                 ", orderType=" + orderType +
                 ", quantity=" + quantity +

@@ -134,7 +134,6 @@ public class User {
                 "id=" + id +
                 ", username='" + username + '\'' +
                 ", email='" + email + '\'' +
-                ", password='" + password + '\'' +
                 ", availableBalance=" + availableBalance +
                 ", blockedBalance=" + blockedBalance +
                 ", createdAt=" + createdAt +

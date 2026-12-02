@@ -54,9 +54,8 @@ public class RegisterRequestDTO {
     @Override
     public String toString() {
         return "RegisterRequestDTO{" +
-                "username='" + username + '\'' +
-                ", email='" + email + '\'' +
-                ", password='" + password + '\'' +
+                "email='" + email + '\'' +
+                ", username='" + username + '\'' +
                 '}';
     }
 }
