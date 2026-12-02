@@ -83,7 +83,7 @@ Analytics Dashboard
 
 ### Dashboard
 
-![Power BI Dashboard](docs/screenshots/power-bi-dashboard.png)
+![Power BI Dashboard](screenshots/power-bi-dashboard.png)       
 
 ---
 
@@ -754,8 +754,7 @@ The following screenshots demonstrate the API documentation, authentication, ord
 
 ### Power BI Dashboard
 
-![Power BI Dashboard](docs/screenshots/power-bi-dashboard.png)
-
+![Power BI Dashboard](screenshots/power-bi-dashboard.png)
 ### Order Matching Result
 
 The following example demonstrates a partial fill:
@@ -774,8 +773,7 @@ Remaining         = 1
 Status            = PARTIALLY_FILLED
 ```
 
-![Order Matching Result](docs/screenshots/order-matching-result.png)
-
+![Order Matching Result](screenshots/order-matching-result.png)
 ### Trade History
 
 The resulting Trade record:
@@ -787,8 +785,7 @@ Price     = 2500
 Quantity  = 5
 ```
 
-![Trade History](docs/screenshots/trade-history.png)
-
+![Trade History](screenshots/trade-history.png)
 ---
 
 ## 📁 Project Structure
