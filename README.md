@@ -47,6 +47,9 @@ It supports partial fills, multiple executions, order status tracking, trade rec
 - REST APIs for order and trade retrieval
 - Power BI analytics dashboard
 - Apache JMeter load testing
+- Interactive API documentation using Swagger UI
+- Request validation for order placement
+- Self-trade prevention
 
 ---
 
@@ -101,46 +104,46 @@ For every incoming order, the engine:
 ### High-Level Flow
 
 ```text
-                    +----------------------+
-                    |       Client         |
-                    |      REST API        |
+                     +----------------------+
+                     |       Client         |
+                     |      REST API        |
+                     +----------+-----------+
+                                |
+                                v
+                     +----------------------+
+                     |   Spring Security    |
+                     |   JWT Validation     |
+                     +----------+-----------+
+                                |
+                                v
+                     +----------------------+
+                     |   Order Controller   |
+                     +----------+-----------+
+                                |
+                                v
+                     +----------------------+
+                     |    Order Service     |
+                     +----------+-----------+
+                                |
+                                v
+                     +----------------------+
+                     |   Matching Engine    |
+                     |  Price-Time Priority |
+                     +----------+-----------+
+                                |
+                     +----------+----------+
+                     |                     |
+                     v                     v
+           +------------------+   +------------------+
+           |   Order Entity   |   |  Trade Entity    |
+           +--------+---------+   +--------+---------+
+                    |                      |
                     +----------+-----------+
                                |
                                v
-                    +----------------------+
-                    |   Spring Security    |
-                    |   JWT Validation     |
-                    +----------+-----------+
-                               |
-                               v
-                    +----------------------+
-                    |   Order Controller   |
-                    +----------+-----------+
-                               |
-                               v
-                    +----------------------+
-                    |    Order Service     |
-                    +----------+-----------+
-                               |
-                               v
-                    +----------------------+
-                    |   Matching Engine    |
-                    |  Price-Time Priority |
-                    +----------+-----------+
-                               |
-                    +----------+----------+
-                    |                     |
-                    v                     v
-          +------------------+   +------------------+
-          |   Order Entity   |   |  Trade Entity    |
-          +--------+---------+   +--------+---------+
-                   |                      |
-                   +----------+-----------+
-                              |
-                              v
-                    +----------------------+
-                    |     PostgreSQL        |
-                    +----------------------+
+                     +----------------------+
+                     |     PostgreSQL       |
+                     +----------------------+
 ```
 
 The current implementation processes order matching synchronously.
@@ -340,7 +343,7 @@ The application uses **Spring Security with JWT-based stateless authentication**
     JWT Token
        |
        v
-    Client
+     Client
 ```
 
 For protected APIs:
@@ -382,6 +385,8 @@ All other business APIs require authentication.
 - Centralized exception handling
 - Password excluded from JSON responses
 - Sensitive values not logged
+- Invalid or expired JWT requests rejected with HTTP 401 Unauthorized
+- Self-trade prevention during order matching
 
 ---
 
@@ -409,6 +414,46 @@ All other business APIs require authentication.
 |--------|----------|-------------|
 | GET | `/trades` | Retrieve all trades |
 | GET | `/trades/{id}` | Retrieve trade by ID |
+
+### Swagger API Documentation
+
+The application provides interactive API documentation through Swagger UI.
+
+Once the Spring Boot application is running, access:
+
+**Swagger UI:**
+
+```text
+http://localhost:8080/swagger-ui/index.html
+```
+
+**OpenAPI Specification:**
+
+```text
+http://localhost:8080/v3/api-docs
+```
+
+Swagger UI allows users to:
+
+- Explore available REST API endpoints.
+- View HTTP methods, request bodies and response information.
+- Execute API requests directly from the browser.
+- Test protected endpoints using JWT authentication.
+- Inspect successful and unsuccessful API responses.
+
+### JWT Authorization in Swagger
+
+To access protected APIs through Swagger UI:
+
+1. Register a user using `POST /userRegistration`.
+2. Log in using `POST /login`.
+3. Copy the JWT returned by the login API.
+4. Click the **Authorize** button in Swagger UI.
+5. Enter the JWT using the Bearer authentication scheme.
+6. Click **Authorize** and close the dialog.
+7. Execute protected APIs such as `POST /orders`, `GET /orders` and `GET /trades`.
+
+The token is automatically included in subsequent protected API requests.
 
 ### Order Processing
 
@@ -527,7 +572,7 @@ Other DB Changes
    Failure
      |
      v
-  Rollback
+   Rollback
 ```
 
 This prevents partially persisted database state.
@@ -548,6 +593,7 @@ The matching engine was tested using multiple scenarios:
 - Price-Time Priority
 - Order status transitions
 - Trade creation
+- Self-trade prevention
 
 ### Security Testing
 
@@ -560,6 +606,20 @@ Tested scenarios include:
 - Non-existent email
 - Invalid login request validation
 - Protected API access using JWT
+- Invalid JWT authentication
+- Missing JWT authentication
+
+### API Validation Testing
+
+Order placement request validation was tested using invalid request data.
+
+Examples include:
+
+- Zero or negative quantity
+- Invalid or missing required fields
+- Invalid price values
+
+Invalid requests are rejected with HTTP 400 Bad Request.
 
 ### Transaction Testing
 
@@ -595,6 +655,56 @@ They represent an actual benchmark of the current synchronous implementation and
 ---
 
 ## 📸 Screenshots
+
+The following screenshots demonstrate the API documentation, authentication, order execution and request validation workflows.
+
+### Swagger API Documentation
+
+![Swagger Overview](docs/screenshots/swagger-overview.png)
+
+*Interactive API documentation displaying the available endpoints.*
+
+### User Registration
+
+![User Registration](docs/screenshots/user-registration.png)
+
+*Successful user registration through the REST API.*
+
+### JWT Authorization
+
+![JWT Authorization](docs/screenshots/jwt-authorization.png)
+
+*Bearer JWT authorization configured in Swagger UI for protected endpoints.*
+
+### Exact Order Fill
+
+![Exact Fill](docs/screenshots/exact-fill.png)
+
+*Both BUY and SELL orders are completely filled after matching.*
+
+### Partial Order Fill
+
+![Partial Fill](docs/screenshots/partial-fill.png)
+
+*Partial execution updates the remaining quantity and order status.*
+
+### Unmatched Orders
+
+![No Match](docs/screenshots/no-match.png)
+
+*When no compatible opposite-side order exists, orders remain OPEN.*
+
+### Invalid JWT Authentication
+
+![Invalid JWT](docs/screenshots/invalid-jwt.png)
+
+*Invalid JWT token rejected with HTTP 401 Unauthorized.*
+
+### Request Validation
+
+![Validation Error](docs/screenshots/validation-error.png)
+
+*Invalid order request rejected with HTTP 400 Bad Request.*
 
 ### Power BI Dashboard
 
@@ -643,6 +753,16 @@ Limit-Order-Book-Trade-Execution-Engine/
 ├── diagrams/
 │
 ├── docs/
+│   ├── screenshots/
+│   │   ├── swagger-overview.png
+│   │   ├── user-registration.png
+│   │   ├── jwt-authorization.png
+│   │   ├── exact-fill.png
+│   │   ├── partial-fill.png
+│   │   ├── no-match.png
+│   │   ├── invalid-jwt.png
+│   │   └── validation-error.png
+│   │
 │   ├── 01_Project_Vision.md
 │   ├── 02_Business_Requirements.md
 │   ├── 03_Functional_Requirements.md
@@ -723,6 +843,18 @@ The application runs on:
 ```text
 http://localhost:8080
 ```
+
+### Swagger UI
+
+After starting the application, open:
+
+```text
+http://localhost:8080/swagger-ui/index.html
+```
+
+You can explore the API endpoints and test the application directly through Swagger UI.
+
+Use the JWT received from the login API to authorize protected endpoints.
 
 ### Postman
 
