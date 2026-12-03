@@ -63,11 +63,14 @@ public class UserService {
         }
         String token = jwtService.generateToken(user.getUsername());
 
+
         return new LoginResponseDTO(
                 "Login Successful",
+                user.getId(),
                 user.getUsername(),
                 token
         );
+
 
     }
 }
