@@ -83,7 +83,7 @@ Analytics Dashboard
 
 ### Dashboard
 
-![Power BI Dashboard](screenshots/power-bi-dashboard.png)       
+![Power BI Dashboard](docs/screenshots/power-bi-dashboard.png)
 
 ---
 
@@ -754,7 +754,8 @@ The following screenshots demonstrate the API documentation, authentication, ord
 
 ### Power BI Dashboard
 
-![Power BI Dashboard](screenshots/power-bi-dashboard.png)
+![Power BI Dashboard](docs/screenshots/power-bi-dashboard.png)
+
 ### Order Matching Result
 
 The following example demonstrates a partial fill:
@@ -773,7 +774,8 @@ Remaining         = 1
 Status            = PARTIALLY_FILLED
 ```
 
-![Order Matching Result](screenshots/order-matching-result.png)
+![Order Matching Result](docs/screenshots/order-matching-result.png)
+
 ### Trade History
 
 The resulting Trade record:
@@ -785,7 +787,8 @@ Price     = 2500
 Quantity  = 5
 ```
 
-![Trade History](screenshots/trade-history.png)
+![Trade History](docs/screenshots/trade-history.png)
+
 ---
 
 ## 📁 Project Structure
@@ -829,9 +832,14 @@ Limit-Order-Book-Trade-Execution-Engine/
 │
 ├── .gitignore
 ├── pom.xml
+├── Dockerfile
+├── docker-compose.yml
+├── .dockerignore
+├── .env.example
 ├── mvnw
 ├── mvnw.cmd
 └── README.md
+
 ```
 
 ---
@@ -856,7 +864,7 @@ cd Limit-Order-Book-Trade-Execution-Engine
 
 #### 2. Configure Environment Variables
 
-Create your local environment configuration file from the example:
+Create your local environment configuration file from the example.
 
 **Windows PowerShell:**
 
@@ -864,21 +872,43 @@ Create your local environment configuration file from the example:
 Copy-Item .env.example .env
 ```
 
-Open `.env` and configure your database credentials and JWT secret:
+**Linux / macOS:**
+
+```bash
+cp .env.example .env
+```
+
+Generate a secure Base64-encoded JWT secret.
+
+**Linux / macOS (OpenSSL):**
+
+```bash
+openssl rand -base64 32
+```
+
+**Windows PowerShell:**
+
+```powershell
+$bytes = New-Object byte[] 32
+[System.Security.Cryptography.RandomNumberGenerator]::Fill($bytes)
+[Convert]::ToBase64String($bytes)
+```
+
+Open `.env` and configure your credentials:
 
 ```dotenv
 DB_USERNAME=postgres
 DB_PASSWORD=your_database_password
 
-JWT_SECRET=your_base64_encoded_jwt_secret
+JWT_SECRET=paste_your_generated_secret_here
 JWT_EXPIRATION=86400000
 ```
 
 **Important:**
 
 - Use a Base64-encoded JWT secret that decodes to at least 32 bytes for HS256.
-- The `.env` file contains sensitive configuration and must never be committed to GitHub.
-- `.env.example` is provided as a template.
+- Keep your `.env` file private. Never commit it or share its contents.
+- `.env.example` is provided as a configuration template.
 
 #### 3. Build and Start the Containers
 
@@ -1020,18 +1050,29 @@ CREATE DATABASE hft_order_matching_engine;
 
 #### 3. Configure Environment Variables
 
-Configure the following environment variables before starting the application:
+Configure the following environment variables in Windows PowerShell before starting the application.
 
-| Variable | Description |
-|---|---|
-| `DB_USERNAME` | PostgreSQL username |
-| `DB_PASSWORD` | PostgreSQL password |
-| `JWT_SECRET` | Base64-encoded JWT signing secret (at least 32 decoded bytes for HS256) |
-| `JWT_EXPIRATION` | JWT expiration time in milliseconds (default: `86400000`) |
+```powershell
+$env:DB_USERNAME="postgres"
+$env:DB_PASSWORD="your_database_password"
+$env:JWT_SECRET="your_base64_encoded_jwt_secret"
+$env:JWT_EXPIRATION="86400000"
+```
 
-These variables are referenced by the application's `application.properties` file. Make sure they are available to the process running Spring Boot.
+Generate a secure Base64-encoded JWT secret using:
 
-**Security Note:** Do not commit database passwords or JWT secrets to GitHub.
+```powershell
+$bytes = New-Object byte[] 32
+[System.Security.Cryptography.RandomNumberGenerator]::Fill($bytes)
+[Convert]::ToBase64String($bytes)
+```
+
+Copy the generated secret into `JWT_SECRET`.
+
+**Important:**
+- The JWT secret must be Base64-encoded and decode to at least 32 bytes for HS256.
+- These environment variables apply only to the current PowerShell session.
+- Never commit real database credentials or JWT secrets to GitHub.
 
 #### 4. Start the Application
 
