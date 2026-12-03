@@ -838,58 +838,230 @@ Limit-Order-Book-Trade-Execution-Engine/
 
 ## ▶️ How to Run
 
-### Prerequisites
+Choose one of the following options to run the application.
 
-Make sure the following are installed:
+### 🐳 Option A: Run with Docker (Recommended)
 
-- Java 21
-- PostgreSQL
-- Maven / Maven Wrapper
-- Postman
+**Prerequisites**
 
-### Database Setup
+- Docker Desktop (Windows / macOS) or Docker Engine with Docker Compose (Linux).
 
-Create the PostgreSQL database:
-
-```sql
-CREATE DATABASE hft_order_matching_engine;
-```
-
-Configure the database connection and JWT properties in the application's configuration.
-
-Use environment variables or local configuration for sensitive credentials.
-
-**Do not commit database passwords or JWT secrets to GitHub.**
-
-### Start the Application
-
-#### Windows
+#### 1. Clone the Repository
 
 ```bash
-mvnw.cmd spring-boot:run
+git clone https://github.com/AnuragNikumbh13/Limit-Order-Book-Trade-Execution-Engine.git
+
+cd Limit-Order-Book-Trade-Execution-Engine
 ```
 
-#### Linux / macOS
+#### 2. Configure Environment Variables
+
+Create your local environment configuration file from the example:
+
+**Windows PowerShell:**
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Open `.env` and configure your database credentials and JWT secret:
+
+```dotenv
+DB_USERNAME=postgres
+DB_PASSWORD=your_database_password
+
+JWT_SECRET=your_base64_encoded_jwt_secret
+JWT_EXPIRATION=86400000
+```
+
+**Important:**
+
+- Use a Base64-encoded JWT secret that decodes to at least 32 bytes for HS256.
+- The `.env` file contains sensitive configuration and must never be committed to GitHub.
+- `.env.example` is provided as a template.
+
+#### 3. Build and Start the Containers
+
+Run:
 
 ```bash
-./mvnw spring-boot:run
+docker compose up --build -d
 ```
 
-The application runs on:
+Docker Compose automatically:
 
-```text
-http://localhost:8080
+- Builds the Spring Boot application using the multi-stage Dockerfile.
+- Creates the PostgreSQL container.
+- Configures the application to connect to PostgreSQL.
+- Waits for the database health check before starting Spring Boot.
+- Creates a persistent Docker volume for PostgreSQL data.
+
+#### 4. Verify Running Containers
+
+```bash
+docker compose ps
 ```
 
-### Swagger UI
+Both containers should be running, and PostgreSQL should report a healthy status.
 
-After starting the application, open:
+To inspect application logs:
+
+```bash
+docker compose logs app
+```
+
+#### 5. Access the Application
+
+**Swagger UI:**
 
 ```text
 http://localhost:8080/swagger-ui/index.html
 ```
 
-You can explore the API endpoints and test the application directly through Swagger UI.
+**OpenAPI Specification:**
+
+```text
+http://localhost:8080/v3/api-docs
+```
+
+Register a user, log in to obtain a JWT, authorize Swagger, and test the protected order and trade APIs.
+
+**Port Conflicts:**
+
+If host port `5432` (PostgreSQL) or `8080` (Spring Boot) is already in use, change the host-side port in `docker-compose.yml`.
+
+For example:
+
+```yaml
+ports:
+  - "5433:5432"  # PostgreSQL
+```
+
+```yaml
+ports:
+  - "8081:8080"  # Spring Boot
+```
+
+If you change the Spring Boot host port to `8081`, access Swagger at:
+
+```text
+http://localhost:8081/swagger-ui/index.html
+```
+
+The container continues using its internal port `8080`.
+
+#### 6. Stop the Application
+
+```bash
+docker compose down
+```
+
+This stops and removes the containers and network while preserving the PostgreSQL data volume.
+
+**To remove the PostgreSQL volume and its stored data as well:**
+
+```bash
+docker compose down -v
+```
+
+Use this command only when you intentionally want to delete the Docker database and all its persisted data.
+
+#### Docker Architecture
+
+```text
+             Client / Swagger UI
+                    |
+                    v
+              localhost:8080
+                    |
+                    v
+          +----------------------+
+          |  Spring Boot App     |
+          |  Docker Container    |
+          +----------+-----------+
+                    |
+                    v
+          +----------------------+
+          |  PostgreSQL          |
+          |  Docker Container    |
+          +----------+-----------+
+                    |
+                    v
+             Persistent Volume
+```
+
+The application and database run independently in their own containers and communicate through the Docker Compose network.
+
+---
+
+### 💻 Option B: Run Locally
+
+**Prerequisites**
+
+- Java 21
+- PostgreSQL
+- Postman (optional, for API testing)
+
+#### 1. Clone the Repository
+
+```bash
+git clone https://github.com/AnuragNikumbh13/Limit-Order-Book-Trade-Execution-Engine.git
+
+cd Limit-Order-Book-Trade-Execution-Engine
+```
+
+#### 2. Create the PostgreSQL Database
+
+Connect to PostgreSQL and execute:
+
+```sql
+CREATE DATABASE hft_order_matching_engine;
+```
+
+#### 3. Configure Environment Variables
+
+Configure the following environment variables before starting the application:
+
+| Variable | Description |
+|---|---|
+| `DB_USERNAME` | PostgreSQL username |
+| `DB_PASSWORD` | PostgreSQL password |
+| `JWT_SECRET` | Base64-encoded JWT signing secret (at least 32 decoded bytes for HS256) |
+| `JWT_EXPIRATION` | JWT expiration time in milliseconds (default: `86400000`) |
+
+These variables are referenced by the application's `application.properties` file. Make sure they are available to the process running Spring Boot.
+
+**Security Note:** Do not commit database passwords or JWT secrets to GitHub.
+
+#### 4. Start the Application
+
+**Windows:**
+
+```powershell
+.\mvnw.cmd spring-boot:run
+```
+
+**Linux / macOS:**
+
+```bash
+./mvnw spring-boot:run
+```
+
+#### 5. Access the Application
+
+**Swagger UI:**
+
+```text
+http://localhost:8080/swagger-ui/index.html
+```
+
+**OpenAPI Specification:**
+
+```text
+http://localhost:8080/v3/api-docs
+```
+
+You can also use Postman to test the REST APIs.
 
 Use the JWT received from the login API to authorize protected endpoints. Paste only the token into the Swagger authorization dialog; Swagger automatically adds the `Bearer` prefix.
 
