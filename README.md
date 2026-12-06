@@ -467,6 +467,26 @@ To access protected APIs through Swagger UI:
 
 The token is automatically included in subsequent protected API requests.
 
+## API Testing Guide
+
+The project includes a complete end-to-end API testing workflow that demonstrates user registration, JWT authentication, order placement, partial execution, and trade matching.
+
+Follow the dedicated guide to execute the complete scenario using Swagger UI:
+
+**[End-to-End Order Matching Workflow](docs/order-matching-workflow.md)**
+
+The workflow demonstrates:
+
+- Registration and authentication of two users.
+- One SELL order for 10 TCS shares.
+- Two BUY orders for 4 and 6 shares.
+- Partial and complete order execution.
+- Price-time priority and resting-order price execution.
+- Order status verification.
+- Trade history retrieval.
+
+All request payloads are provided in copy-paste-ready JSON format.
+
 ### Order Processing
 
 ```text
