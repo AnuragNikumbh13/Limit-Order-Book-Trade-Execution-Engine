@@ -10,9 +10,21 @@ It supports partial fills, multiple executions, order status tracking, trade rec
 
 ## 🔗 Project Resources
 
-- 🌐 **[Interactive API Documentation (Swagger UI)](https://limit-order-book-engined.onrender.com/swagger-ui/index.html)** – Explore and test the deployed REST APIs using JWT authentication.
+### 🌐 Live Deployment
 
-- ⚙️ **[End-to-End Order Matching Workflow](docs/order-matching-workflow.md)** – Follow a complete API testing scenario covering user registration, JWT authentication, order placement, partial fills, Price-Time Priority, and trade execution.
+- 🌐 **Interactive API Documentation (Swagger UI):** [Explore & Test Live APIs](https://limit-order-book-engined.onrender.com/swagger-ui/index.html) – Explore and test the deployed REST APIs using JWT authentication.
+- ⚙️ **End-to-End Order Matching Workflow:** [View Complete Workflow](https://github.com/AnuragNikumbh13/Limit-Order-Book-Trade-Execution-Engine/blob/main/docs/order-matching-workflow.md) – Follow a complete API testing scenario covering user registration, JWT authentication, order placement, partial fills, Price-Time Priority, and trade execution.
+
+> **Note:** The live application may take 1–2 minutes to respond to the first request, as the Render free-tier instance may need time to spin up after inactivity.
+
+---
+
+### 🐳 Local / Docker Deployment
+
+The following URLs are accessible when the application is running locally or through Docker with port `8080` exposed.
+
+- **Swagger UI:** `http://localhost:8080/swagger-ui/index.html`
+- **OpenAPI JSON:** `http://localhost:8080/v3/api-docs`
 
 ---
 
