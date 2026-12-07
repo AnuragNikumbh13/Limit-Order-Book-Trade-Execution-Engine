@@ -8,6 +8,14 @@ It supports partial fills, multiple executions, order status tracking, trade rec
 
 ---
 
+## 🔗 Project Resources
+
+- 🌐 **[Interactive API Documentation (Swagger UI)](https://limit-order-book-engined.onrender.com/swagger-ui/index.html)** – Explore and test the deployed REST APIs using JWT authentication.
+
+- ⚙️ **[End-to-End Order Matching Workflow](docs/order-matching-workflow.md)** – Follow a complete API testing scenario covering user registration, JWT authentication, order placement, partial fills, Price-Time Priority, and trade execution.
+
+---
+
 ## 🚀 Tech Stack
 
 | Technology | Purpose |
